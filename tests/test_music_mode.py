@@ -169,6 +169,21 @@ class TestGetMusicItemsWebsocket(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(kwargs["library_ids"], ["lib_music"])
             self.connection.send_result.assert_called_once_with(7, {"items": [{"id": "x1"}, {"id": "x2"}]})
 
+    async def test_playlists_skip_video_playlists_and_ignore_library_filter(self):
+        self.api.get_library_items = AsyncMock(return_value=[
+            {"Id": "pl_audio", "Type": "Playlist", "MediaType": "Audio"},
+            {"Id": "pl_video", "Type": "Playlist", "MediaType": "Video"},
+            {"Id": "pl_unknown", "Type": "Playlist"},
+        ])
+        await websocket_get_music_items(self.hass, self.connection, self._msg("playlists"))
+
+        kwargs = self.api.get_library_items.call_args.kwargs
+        self.assertEqual(kwargs["item_types"], ["Playlist"])
+        self.assertEqual(kwargs["sort_by"], "SortName")
+        self.assertNotIn("library_ids", kwargs)
+        self.api.search_music.assert_not_called()
+        self.connection.send_result.assert_called_once_with(7, {"items": [{"id": "pl_audio"}, {"id": "pl_unknown"}]})
+
     async def test_missing_user_id_is_an_error(self):
         self.coordinator.entry.data = {}
         await websocket_get_music_items(self.hass, self.connection, self._msg("albums"))

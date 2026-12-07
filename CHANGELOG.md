@@ -5,6 +5,12 @@ All notable changes to JellyHA will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.3-music.2] - 2026-12-07
+
+### Added
+- **Music Playlists**: `music_type: playlists` lists your audio playlists (video playlists are skipped). Playing one queues the whole playlist.
+- **Music Type Dropdown**: in music mode with `show_search: true`, the search bar gets a dropdown next to Genres to switch between albums, artists, songs and playlists. Choose and order its entries with `music_type_options`.
+
 ## [1.8.3-music.1] - 2026-12-06
 
 ### Added

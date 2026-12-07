@@ -141,7 +141,7 @@ export class JellyHAMediaItem extends LitElement {
     const isEpisode = item.type === 'Episode' || Boolean(item.series_name && item.name !== item.series_name);
     const subtitle = showSubtitle && isEpisode && item.series_name && item.name !== item.series_name
       ? item.series_name
-      : (showSubtitle && musicLabel && musicLabel !== 'Artist' && item.artist_name ? item.artist_name : '');
+      : (showSubtitle && musicLabel && musicLabel !== 'Artist' && musicLabel !== 'Playlist' && item.artist_name ? item.artist_name : '');
 
     const genres = this.config.show_genres !== false && item.genres && item.genres.length > 0
       ? item.genres.slice(0, 3)
@@ -313,7 +313,7 @@ export class JellyHAMediaItem extends LitElement {
     const hasDateAdded = Boolean(this.config.show_date_added && item.date_added);
     const hasTitle = this.config.show_title !== false;
     const musicLabel = getMusicLabel(item);
-    const musicArtist = musicLabel && musicLabel !== 'Artist' && (this.config as any).show_subtitle !== false
+    const musicArtist = musicLabel && musicLabel !== 'Artist' && musicLabel !== 'Playlist' && (this.config as any).show_subtitle !== false
       ? item.artist_name || ''
       : '';
     const hasInfoBelow = hasTitle || hasYear || hasDateAdded || Boolean(musicArtist);

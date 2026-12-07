@@ -67,6 +67,7 @@ const translations: Record<string, Record<string, string>> = {
         'editor.music_type_albums': 'Albums',
         'editor.music_type_artists': 'Artists',
         'editor.music_type_songs': 'Songs',
+        'editor.music_type_playlists': 'Playlists',
         'editor.tv_content': 'TV Content',
         'editor.tv_content_series': 'Shows / Series',
         'editor.tv_content_episodes': 'Episodes',

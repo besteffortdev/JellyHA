@@ -15,7 +15,7 @@ import { cardStyles } from '../styles/jellyha-library-styles';
 import { localize } from '../shared/localize';
 import { getLibraryWatchedPlayerEntities } from '../shared/power-volume-helpers';
 import { safeOpenWindow } from '../shared/safe-url';
-import { musicItemType, matchesMusicSearch } from '../shared/music';
+import { musicItemType, matchesMusicSearch, musicTypeOptions, MusicType } from '../shared/music';
 
 // Import modal for side effects (registration)
 import '../components/jellyha-item-details-modal';
@@ -28,7 +28,7 @@ import '../editors/jellyha-library-editor';
 import '../components/jellyha-media-item';
 
 // Register card in the custom cards array
-const CARD_VERSION = '1.8.3-music.1';
+const CARD_VERSION = '1.8.3-music.2';
 
 console.info(
   `%c JELLYHA-LIBRARY-CARD %c v${CARD_VERSION} `,
@@ -119,6 +119,8 @@ export class JellyHALibraryCard extends LitElement {
   @state() private _mostRecentNextUpItemId?: string;
   @state() private _searchQuery = '';
   @state() private _searchGenre = '';
+  @state() private _musicType?: MusicType; // Picked in the search bar; overrides config.music_type
+  private _fetchSeq = 0;
   @query('jellyha-item-details-modal') private _modal!: JellyHAItemDetailsModal;
 
   private _touchStartX: number = 0;
@@ -934,6 +936,7 @@ export class JellyHALibraryCard extends LitElement {
    */
   private async _fetchItems(): Promise<void> {
     if (!this._config || !this.hass) return;
+    const fetchId = ++this._fetchSeq;
 
     const entityState = this.hass.states[this._config.entity];
     if (!entityState) return;
@@ -954,7 +957,7 @@ export class JellyHALibraryCard extends LitElement {
           type: 'jellyha/get_music_items',
           entity_id: this._config.entity,
           server_entity_id: this._config.entity,
-          music_type: this._config.music_type || 'albums',
+          music_type: this._activeMusicType(),
         });
       } else if (
         (this._config.media_type === 'series' || this._config.media_type === 'both' || !this._config.media_type) &&
@@ -974,6 +977,9 @@ export class JellyHALibraryCard extends LitElement {
           server_entity_id: this._config.entity,
         });
       }
+
+      // A newer fetch (e.g. after switching the music type) has started; drop this stale result.
+      if (fetchId !== this._fetchSeq) return;
 
       if (result && result.items) {
         this._items = result.items;
@@ -1016,6 +1022,9 @@ export class JellyHALibraryCard extends LitElement {
           shouldFetch = true;
         } else if (changedProps.has('_config')) {
           const oldConfig = changedProps.get('_config') as JellyHALibraryCardConfig | undefined;
+          if (oldConfig && oldConfig.music_type !== this._config?.music_type) {
+            this._musicType = undefined; // A new configured type replaces the one picked in the card
+          }
           if (
             oldConfig &&
             (oldConfig.media_type !== this._config?.media_type ||
@@ -1139,7 +1148,7 @@ export class JellyHALibraryCard extends LitElement {
     } else if (this._config.media_type === 'next_up') {
       // Next Up items are already filtered by backend
     } else if (this._config.media_type === 'music') {
-      const wanted = musicItemType(this._config.music_type);
+      const wanted = musicItemType(this._activeMusicType());
       filtered = filtered.filter((item) => item.type === wanted);
     }
 
@@ -2020,6 +2029,20 @@ export class JellyHALibraryCard extends LitElement {
     this._currentPage = 0; // Reset to first page
   }
 
+  /** Music type shown now: the one picked in the search bar, else the configured one. */
+  private _activeMusicType(): MusicType {
+    return this._musicType || this._config.music_type || 'albums';
+  }
+
+  private _handleMusicTypeChange(e: Event): void {
+    const value = (e.target as HTMLSelectElement).value as MusicType;
+    if (value === this._activeMusicType()) return;
+    this._musicType = value;
+    this._searchGenre = ''; // Genres differ between albums, songs and playlists
+    this._currentPage = 0;
+    this._fetchItems();
+  }
+
   private _renderSearchBar(allItems: MediaItem[]): TemplateResult {
     // Collect all unique genres from the current items (before filtering by search/genre)
     // to populate the dropdown.
@@ -2034,9 +2057,24 @@ export class JellyHALibraryCard extends LitElement {
     const sortedGenres = Array.from(genres).sort();
 
     const lang = this.hass.locale?.language || this.hass.language;
+    const musicOptions = this._config.media_type === 'music' ? musicTypeOptions(this._config.music_type_options) : [];
+    const activeMusicType = this._activeMusicType();
+    const showMusicType = musicOptions.length > 1;
+
+    const genrePicker = html`
+      <div class="search-select-wrapper">
+        <select class="search-select" @change="${this._handleGenreChange}" .value="${this._searchGenre}">
+           <option value="">${localize(lang, 'search.all_genres')}</option>
+           ${sortedGenres.map(genre => html`
+             <option value="${genre}">${genre}</option>
+           `)}
+        </select>
+        <ha-icon icon="mdi:chevron-down" class="select-icon"></ha-icon>
+      </div>
+    `;
 
     return html`
-      <div class="search-container">
+      <div class="search-container ${showMusicType ? 'has-music-type' : ''}">
         <div class="search-input-wrapper">
           <ha-icon icon="mdi:magnify" class="search-icon"></ha-icon>
           <input 
@@ -2052,16 +2090,25 @@ export class JellyHALibraryCard extends LitElement {
             </button>
           ` : nothing}
         </div>
-        
-        <div class="search-select-wrapper">
-          <select class="search-select" @change="${this._handleGenreChange}" .value="${this._searchGenre}">
-             <option value="">${localize(lang, 'search.all_genres')}</option>
-             ${sortedGenres.map(genre => html`
-               <option value="${genre}">${genre}</option>
-             `)}
-          </select>
-          <ha-icon icon="mdi:chevron-down" class="select-icon"></ha-icon>
-        </div>
+
+        ${showMusicType ? html`
+          <div class="search-pickers">
+            ${genrePicker}
+            <div class="search-select-wrapper music-type-select">
+              <select
+                class="search-select"
+                aria-label="${localize(lang, 'editor.music_type')}"
+                @change="${this._handleMusicTypeChange}"
+                .value="${activeMusicType}"
+              >
+                ${musicOptions.map(type => html`
+                  <option value="${type}" ?selected=${type === activeMusicType}>${localize(lang, `editor.music_type_${type}`)}</option>
+                `)}
+              </select>
+              <ha-icon icon="mdi:chevron-down" class="select-icon"></ha-icon>
+            </div>
+          </div>
+        ` : genrePicker}
       </div>
     `;
   }

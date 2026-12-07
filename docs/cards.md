@@ -32,7 +32,8 @@ max_pages: 5
 | `title` | string | `Jellyfin Library` | Card header title |
 | `layout` | string | `carousel` | Layout mode: `carousel`, `grid`, `list`, or `featured` |
 | `media_type` | string | `both` | Media filter: `movies`, `series`, `next_up`, `music`, or `both` |
-| `music_type` | string | `albums` | Content shown when `media_type: music`: `albums`, `artists`, or `songs` (sorted by name; search also matches artist and album) |
+| `music_type` | string | `albums` | Content shown when `media_type: music`: `albums`, `artists`, `songs`, or `playlists` (sorted by name; search also matches artist and album) |
+| `music_type_options` | list | all four | Music types offered in the search bar's type dropdown (needs `show_search: true`), in this order, e.g. `[playlists, albums, songs]`. Fewer than two hides the dropdown. |
 | `tv_content` | string | `series` | Content type when TV shows are active: `series` (Shows / Series) or `episodes` (Individual Episodes) |
 | `columns` | number | `4` | Number of columns for grid, list, and featured layout (in Featured layout, controls the number of side card columns beside the hero poster, 1 to 4). Changes to number of rows when Grid layout has Auto-Swipe enabled. |
 | `rows` | number | `3` | Number of side card rows in Featured layout (`2` or `3`). In 2-row mode, the hero poster scales proportionally (~240px tall) to match the 2 side card rows. |

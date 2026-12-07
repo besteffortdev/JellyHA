@@ -85,6 +85,29 @@ export const cardStyles = css`
     flex: 0 0 160px; /* Wider genre picker */
   }
 
+  /* Music mode: search box plus the genre and music type pickers side by side.
+     Narrow cards move the pair of pickers onto a second row. */
+  .search-container.has-music-type {
+    flex-wrap: wrap;
+    row-gap: 8px;
+  }
+
+  .search-container.has-music-type .search-input-wrapper {
+    flex: 3 1 220px;
+  }
+
+  .search-pickers {
+    display: flex;
+    gap: 12px;
+    flex: 2 1 260px;
+    min-width: 0;
+  }
+
+  .search-pickers .search-select-wrapper {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
   .search-input,
   .search-select {
     width: 100%;

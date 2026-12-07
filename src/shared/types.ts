@@ -131,7 +131,9 @@ export interface JellyHALibraryCardConfig extends LovelaceCardConfig {
     media_type?: 'movies' | 'series' | 'next_up' | 'both' | 'music';
     tv_content?: 'series' | 'episodes';
     /** What to show when media_type is 'music' (default: albums). */
-    music_type?: 'albums' | 'artists' | 'songs';
+    music_type?: 'albums' | 'artists' | 'songs' | 'playlists';
+    /** Music types offered in the search bar's type dropdown (music mode). Fewer than two hides it. */
+    music_type_options?: Array<'albums' | 'artists' | 'songs' | 'playlists'>;
     items_per_page?: number;
     max_pages?: number;
     auto_swipe_interval?: number; // seconds, 0 = disabled

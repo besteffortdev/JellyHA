@@ -264,6 +264,7 @@ export class JellyHALibraryEditor extends LitElement {
                     { value: 'albums', label: localize(lang, 'editor.music_type_albums') },
                     { value: 'artists', label: localize(lang, 'editor.music_type_artists') },
                     { value: 'songs', label: localize(lang, 'editor.music_type_songs') },
+                    { value: 'playlists', label: localize(lang, 'editor.music_type_playlists') },
                   ],
                 },
               }}

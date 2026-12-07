@@ -439,6 +439,7 @@ MUSIC_TYPE_TO_SEARCH_TYPE = {
     "albums": "album",
     "artists": "artist",
     "songs": "track",
+    "playlists": "playlist",
 }
 
 
@@ -456,7 +457,7 @@ async def websocket_get_music_items(
     connection: websocket_api.ActiveConnection,
     msg: dict[str, Any],
 ) -> None:
-    """Return music albums, artists or songs for the library card, sorted by name."""
+    """Return music albums, artists, songs or playlists for the library card, sorted by name."""
     coordinator, err = _get_coordinator_from_msg(hass, msg)
     if not coordinator:
         connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, err or "Integration not loaded")
@@ -471,15 +472,27 @@ async def websocket_get_music_items(
             connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "User ID missing from config")
             return
 
-        libraries = coordinator.entry.data.get("libraries", [])
-        raw_items = await coordinator._api.search_music(
-            user_id=user_id,
-            search_type=MUSIC_TYPE_TO_SEARCH_TYPE[msg["music_type"]],
-            limit=msg["limit"],
-            sort_by="SortName",
-            sort_order="Ascending",
-            library_ids=libraries if libraries else None,
-        )
+        if msg["music_type"] == "playlists":
+            # Playlists live in Jellyfin's own Playlists folder, outside the music
+            # libraries, so they are not filtered by library. Video playlists are skipped.
+            raw_items = await coordinator._api.get_library_items(
+                user_id=user_id,
+                limit=msg["limit"],
+                item_types=["Playlist"],
+                sort_by="SortName",
+                sort_order="Ascending",
+            )
+            raw_items = [item for item in raw_items or [] if item.get("MediaType") != "Video"]
+        else:
+            libraries = coordinator.entry.data.get("libraries", [])
+            raw_items = await coordinator._api.search_music(
+                user_id=user_id,
+                search_type=MUSIC_TYPE_TO_SEARCH_TYPE[msg["music_type"]],
+                limit=msg["limit"],
+                sort_by="SortName",
+                sort_order="Ascending",
+                library_ids=libraries if libraries else None,
+            )
 
         items = []
         if raw_items:

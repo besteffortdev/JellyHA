@@ -1,6 +1,6 @@
 {
     "name": "jellyha",
-    "version": "1.8.3-music.1",
+    "version": "1.8.3-music.2",
     "description": "Jellyfin Custom Integration for Home Assistant",
     "main": "custom_components/jellyha/www/jellyha-cards.js",
     "type": "module",
