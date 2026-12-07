@@ -1964,6 +1964,24 @@ export const cardStyles = css`
     background: var(--jf-series-badge);
   }
 
+  .media-type-badge.music {
+    background: var(--jf-music-badge, #8e44ad);
+  }
+
+  /* Music: square cover art instead of 2:3 posters */
+  .media-item.music .poster-container {
+    aspect-ratio: 1 / 1;
+  }
+
+  .media-artist {
+    margin: 2px 0 0;
+    font-size: 0.8rem;
+    color: var(--secondary-text-color);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
   /* New Badge - Top Right */
   .new-badge {
     position: absolute;

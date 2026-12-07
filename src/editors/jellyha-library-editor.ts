@@ -181,6 +181,7 @@ export class JellyHALibraryEditor extends LitElement {
                     { value: 'movies', label: localize(lang, 'editor.media_type_movies') },
                     { value: 'series', label: localize(lang, 'editor.media_type_series') },
                     { value: 'next_up', label: localize(lang, 'editor.media_type_next_up') },
+                    { value: 'music', label: localize(lang, 'editor.media_type_music') },
                   ],
                 },
               }}
@@ -247,6 +248,30 @@ export class JellyHALibraryEditor extends LitElement {
               </div>
             `
             : nothing}
+          </div>
+        `
+        : ''}
+
+        ${this._config.media_type === 'music'
+        ? html`
+          <div class="form-row">
+            <ha-selector
+              .hass=${this.hass}
+              .selector=${{
+                select: {
+                  mode: 'dropdown',
+                  options: [
+                    { value: 'albums', label: localize(lang, 'editor.music_type_albums') },
+                    { value: 'artists', label: localize(lang, 'editor.music_type_artists') },
+                    { value: 'songs', label: localize(lang, 'editor.music_type_songs') },
+                  ],
+                },
+              }}
+              .value=${this._config.music_type || 'albums'}
+              .label=${localize(lang, 'editor.music_type')}
+              label="${localize(lang, 'editor.music_type')}"
+              @value-changed=${this._musicTypeChanged}
+            ></ha-selector>
           </div>
         `
         : ''}
@@ -876,6 +901,13 @@ export class JellyHALibraryEditor extends LitElement {
     const value = e.detail?.value !== undefined ? e.detail.value : (e.target as any)?.value;
     if (value !== undefined) {
       this._updateConfig('media_type', value);
+    }
+  }
+
+  private _musicTypeChanged(e: CustomEvent): void {
+    const value = e.detail?.value !== undefined ? e.detail.value : (e.target as any)?.value;
+    if (value !== undefined) {
+      this._updateConfig('music_type', value);
     }
   }
 

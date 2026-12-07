@@ -128,8 +128,10 @@ export interface JellyHALibraryCardConfig extends LovelaceCardConfig {
     entity: string;
     title?: string;
     layout?: 'carousel' | 'grid' | 'list' | 'featured';
-    media_type?: 'movies' | 'series' | 'next_up' | 'both';
+    media_type?: 'movies' | 'series' | 'next_up' | 'both' | 'music';
     tv_content?: 'series' | 'episodes';
+    /** What to show when media_type is 'music' (default: albums). */
+    music_type?: 'albums' | 'artists' | 'songs';
     items_per_page?: number;
     max_pages?: number;
     auto_swipe_interval?: number; // seconds, 0 = disabled

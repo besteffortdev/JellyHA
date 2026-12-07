@@ -15,6 +15,7 @@ import { cardStyles } from '../styles/jellyha-library-styles';
 import { localize } from '../shared/localize';
 import { getLibraryWatchedPlayerEntities } from '../shared/power-volume-helpers';
 import { safeOpenWindow } from '../shared/safe-url';
+import { musicItemType, matchesMusicSearch } from '../shared/music';
 
 // Import modal for side effects (registration)
 import '../components/jellyha-item-details-modal';
@@ -27,7 +28,7 @@ import '../editors/jellyha-library-editor';
 import '../components/jellyha-media-item';
 
 // Register card in the custom cards array
-const CARD_VERSION = '1.8.2';
+const CARD_VERSION = '1.8.3-music.1';
 
 console.info(
   `%c JELLYHA-LIBRARY-CARD %c v${CARD_VERSION} `,
@@ -948,6 +949,13 @@ export class JellyHALibraryCard extends LitElement {
           entity_id: this._config.entity,
           server_entity_id: this._config.entity,
         });
+      } else if (this._config.media_type === 'music') {
+        result = await this.hass.callWS<{ items: MediaItem[] }>({
+          type: 'jellyha/get_music_items',
+          entity_id: this._config.entity,
+          server_entity_id: this._config.entity,
+          music_type: this._config.music_type || 'albums',
+        });
       } else if (
         (this._config.media_type === 'series' || this._config.media_type === 'both' || !this._config.media_type) &&
         this._config.tv_content === 'episodes'
@@ -1012,6 +1020,7 @@ export class JellyHALibraryCard extends LitElement {
             oldConfig &&
             (oldConfig.media_type !== this._config?.media_type ||
               oldConfig.tv_content !== this._config?.tv_content ||
+              oldConfig.music_type !== this._config?.music_type ||
               oldConfig.entity !== this._config?.entity)
           ) {
             shouldFetch = true;
@@ -1102,7 +1111,9 @@ export class JellyHALibraryCard extends LitElement {
     // Filter by search query
     if (this._searchQuery) {
       const q = this._searchQuery.toLowerCase();
-      filtered = filtered.filter((item) => item.name.toLowerCase().includes(q));
+      filtered = filtered.filter((item) =>
+        this._config.media_type === 'music' ? matchesMusicSearch(item, q) : item.name.toLowerCase().includes(q)
+      );
     }
 
     // Filter by genre
@@ -1127,6 +1138,9 @@ export class JellyHALibraryCard extends LitElement {
       }
     } else if (this._config.media_type === 'next_up') {
       // Next Up items are already filtered by backend
+    } else if (this._config.media_type === 'music') {
+      const wanted = musicItemType(this._config.music_type);
+      filtered = filtered.filter((item) => item.type === wanted);
     }
 
     // Filter by favorites

@@ -87,6 +87,7 @@ def async_register_websocket(hass: HomeAssistant) -> None:
         websocket_api.async_register_command(hass, websocket_get_episodes)
         websocket_api.async_register_command(hass, websocket_search_media)
         websocket_api.async_register_command(hass, websocket_get_latest_items)
+        websocket_api.async_register_command(hass, websocket_get_music_items)
         websocket_api.async_register_command(hass, websocket_get_item)
         websocket_api.async_register_command(hass, websocket_resolve_playback)
         websocket_api.async_register_command(hass, websocket_stop_playback)
@@ -430,6 +431,63 @@ async def websocket_get_latest_items(
         connection.send_result(msg["id"], {"items": list(items)})
     except Exception as err:
         _LOGGER.exception("Error fetching latest items: %s", err)
+        connection.send_error(msg["id"], websocket_api.ERR_UNKNOWN_ERROR, f"Error: {str(err)}")
+
+
+# Maps the library card's music_type option to Jellyfin music search types.
+MUSIC_TYPE_TO_SEARCH_TYPE = {
+    "albums": "album",
+    "artists": "artist",
+    "songs": "track",
+}
+
+
+@websocket_api.websocket_command({
+    vol.Required("type"): "jellyha/get_music_items",
+    vol.Optional("entity_id"): cv.entity_id,
+    vol.Optional("server_entity_id"): cv.entity_id,
+    vol.Optional("config_entry_id"): cv.string,
+    vol.Optional("music_type", default="albums"): vol.In(list(MUSIC_TYPE_TO_SEARCH_TYPE)),
+    vol.Optional("limit", default=2000): vol.All(vol.Coerce(int), vol.Range(min=1, max=5000)),
+})
+@websocket_api.async_response
+async def websocket_get_music_items(
+    hass: HomeAssistant,
+    connection: websocket_api.ActiveConnection,
+    msg: dict[str, Any],
+) -> None:
+    """Return music albums, artists or songs for the library card, sorted by name."""
+    coordinator, err = _get_coordinator_from_msg(hass, msg)
+    if not coordinator:
+        connection.send_error(msg["id"], websocket_api.ERR_NOT_FOUND, err or "Integration not loaded")
+        return
+
+    try:
+        if not coordinator._api:
+            await coordinator._async_setup()
+
+        user_id = coordinator.entry.data.get("user_id")
+        if not user_id:
+            connection.send_error(msg["id"], websocket_api.ERR_INVALID_FORMAT, "User ID missing from config")
+            return
+
+        libraries = coordinator.entry.data.get("libraries", [])
+        raw_items = await coordinator._api.search_music(
+            user_id=user_id,
+            search_type=MUSIC_TYPE_TO_SEARCH_TYPE[msg["music_type"]],
+            limit=msg["limit"],
+            sort_by="SortName",
+            sort_order="Ascending",
+            library_ids=libraries if libraries else None,
+        )
+
+        items = []
+        if raw_items:
+            items = await asyncio.gather(*(coordinator._async_transform_item(item) for item in raw_items))
+
+        connection.send_result(msg["id"], {"items": list(items)})
+    except Exception as err:
+        _LOGGER.exception("Error fetching music items: %s", err)
         connection.send_error(msg["id"], websocket_api.ERR_UNKNOWN_ERROR, f"Error: {str(err)}")
 
 

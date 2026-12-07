@@ -4,6 +4,7 @@ import { HomeAssistant, MediaItem, JellyHALibraryCardConfig } from '../shared/ty
 import { isNewItem, formatDate, formatRuntime, addImageParams } from '../shared/utils';
 import { extractDominantColor } from '../shared/color-utils';
 import { localize } from '../shared/localize';
+import { musicLabel as getMusicLabel } from '../shared/music';
 import { cardStyles } from '../styles/jellyha-library-styles';
 import { findActiveMediaItemPlayer, stopMediaPlayback } from '../shared/power-volume-helpers';
 
@@ -132,13 +133,15 @@ export class JellyHAMediaItem extends LitElement {
     const badgeText = item.series_name && item.season != null && item.episode != null && !isNaN(Number(item.season)) && !isNaN(Number(item.episode))
       ? `S${String(Number(item.season)).padStart(2, '0')}E${String(Number(item.episode)).padStart(2, '0')}`
       : (item.type === 'Movie' ? 'MOVIE' : 'SERIES');
-    const badgeTypeClass = item.series_name ? 'series' : (item.type === 'Movie' ? 'movie' : 'series');
+    const musicLabel = getMusicLabel(item);
+    const listBadgeText = musicLabel ? musicLabel.toUpperCase() : badgeText;
+    const badgeTypeClass = musicLabel ? 'music' : (item.series_name ? 'series' : (item.type === 'Movie' ? 'movie' : 'series'));
 
     const showSubtitle = (this.config as any).show_subtitle !== false;
     const isEpisode = item.type === 'Episode' || Boolean(item.series_name && item.name !== item.series_name);
     const subtitle = showSubtitle && isEpisode && item.series_name && item.name !== item.series_name
       ? item.series_name
-      : '';
+      : (showSubtitle && musicLabel && musicLabel !== 'Artist' && item.artist_name ? item.artist_name : '');
 
     const genres = this.config.show_genres !== false && item.genres && item.genres.length > 0
       ? item.genres.slice(0, 3)
@@ -166,7 +169,7 @@ export class JellyHAMediaItem extends LitElement {
 
     return html`
       <div
-        class="media-item list-item ${this.layout === 'featured-queue' ? 'featured-queue-item' : ''} ${showBackdrop ? 'has-backdrop' : ''} ${isPlaying ? 'playing' : ''} ${this.config.show_title === false ? 'no-title' : ''} ${subtitle ? 'has-subtitle' : ''} ${isCramped ? 'cramped' : ''}"
+        class="media-item list-item ${musicLabel ? 'music' : ''} ${this.layout === 'featured-queue' ? 'featured-queue-item' : ''} ${showBackdrop ? 'has-backdrop' : ''} ${isPlaying ? 'playing' : ''} ${this.config.show_title === false ? 'no-title' : ''} ${subtitle ? 'has-subtitle' : ''} ${isCramped ? 'cramped' : ''}"
         style="${this._getPlayingAccentStyle(item, isPlaying)}"
         tabindex="0"
         role="button"
@@ -242,7 +245,7 @@ export class JellyHAMediaItem extends LitElement {
             ${hasBadges ? html`
               <div class="list-badges ${isCramped ? 'cramped-badges' : ''}">
                 ${showMediaTypeBadge
-                  ? html`<span class="media-type-badge list-type-badge ${badgeTypeClass}">${badgeText}</span>`
+                  ? html`<span class="media-type-badge list-type-badge ${badgeTypeClass}">${listBadgeText}</span>`
                   : nothing}
                 ${isNew
                   ? html`<span class="new-badge inline-badge">${localize(this.hass?.locale?.language || this.hass?.language, 'new')}</span>`
@@ -309,11 +312,15 @@ export class JellyHAMediaItem extends LitElement {
     const hasYear = this.config.show_year !== false && Boolean(item.year ?? (item.date_added ? new Date(item.date_added).getFullYear() : undefined));
     const hasDateAdded = Boolean(this.config.show_date_added && item.date_added);
     const hasTitle = this.config.show_title !== false;
-    const hasInfoBelow = hasTitle || hasYear || hasDateAdded;
+    const musicLabel = getMusicLabel(item);
+    const musicArtist = musicLabel && musicLabel !== 'Artist' && (this.config as any).show_subtitle !== false
+      ? item.artist_name || ''
+      : '';
+    const hasInfoBelow = hasTitle || hasYear || hasDateAdded || Boolean(musicArtist);
 
     return html`
       <div
-        class="media-item ${isPlaying ? 'playing' : ''}"
+        class="media-item ${musicLabel ? 'music' : ''} ${isPlaying ? 'playing' : ''}"
         style="${this._getPlayingAccentStyle(item, isPlaying)}"
         tabindex="0"
         role="button"
@@ -350,8 +357,10 @@ export class JellyHAMediaItem extends LitElement {
             
             ${showMediaTypeBadge && !isPlaying
         ? html`
-            <span class="media-type-badge ${item.series_name ? 'series' : (item.type === 'Movie' ? 'movie' : 'series')}">
-              ${item.series_name && item.season !== undefined && item.episode !== undefined
+            <span class="media-type-badge ${musicLabel ? 'music' : (item.series_name ? 'series' : (item.type === 'Movie' ? 'movie' : 'series'))}">
+              ${musicLabel
+            ? musicLabel
+            : item.series_name && item.season !== undefined && item.episode !== undefined
             ? `S${String(item.season).padStart(2, '0')}E${String(item.episode).padStart(2, '0')}`
             : (item.type === 'Movie' ? 'Movie' : 'Series')}
             </span>
@@ -408,6 +417,7 @@ export class JellyHAMediaItem extends LitElement {
         ${hasInfoBelow ? html`
           <div class="media-info-below">
             ${hasTitle ? html`<p class="media-title" title="${item.name}">${item.name}</p>` : nothing}
+            ${musicArtist ? html`<p class="media-artist" title="${musicArtist}">${musicArtist}</p>` : nothing}
             ${hasYear ? html`<p class="media-year">${item.year ?? new Date(item.date_added!).getFullYear()}</p>` : nothing}
             ${hasDateAdded ? html`<p class="media-date-added">${formatDate(item.date_added!, this.hass?.locale?.language || this.hass?.language)}</p>` : nothing}
           </div>

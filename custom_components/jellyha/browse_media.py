@@ -592,7 +592,7 @@ async def _build_artists_list(coordinator, entry_id: str) -> BrowseMedia:
                 media_class=MediaClass.ARTIST,
                 media_content_id=build_item_id("artist", artist_id),
                 media_content_type=MediaType.MUSIC,
-                can_play=False,
+                can_play=True,
                 can_expand=True,
                 thumbnail=_signed_image_url(coordinator.hass, entry_id, artist_id),
             )
@@ -636,7 +636,7 @@ async def _build_albums_list(coordinator, entry_id: str) -> BrowseMedia:
                 media_class=MediaClass.ALBUM,
                 media_content_id=build_item_id("album", album_id),
                 media_content_type=MediaType.MUSIC,
-                can_play=False,
+                can_play=True,
                 can_expand=True,
                 thumbnail=_signed_image_url(coordinator.hass, entry_id, album_id),
             )
@@ -691,7 +691,7 @@ async def _build_artist_albums(coordinator, entry_id: str, artist_id: str) -> Br
                 media_class=MediaClass.ALBUM,
                 media_content_id=build_item_id("album", album_id),
                 media_content_type=MediaType.MUSIC,
-                can_play=False,
+                can_play=True,
                 can_expand=True,
                 thumbnail=_signed_image_url(coordinator.hass, entry_id, album_id),
             )
@@ -702,7 +702,7 @@ async def _build_artist_albums(coordinator, entry_id: str, artist_id: str) -> Br
         media_class=MediaClass.ARTIST,
         media_content_id=build_item_id("artist", artist_id),
         media_content_type=MediaType.MUSIC,
-        can_play=False,
+        can_play=True,
         can_expand=True,
         children=children,
     )
@@ -763,7 +763,7 @@ async def _build_album_tracks(coordinator, entry_id: str, album_id: str) -> Brow
         media_class=MediaClass.ALBUM,
         media_content_id=build_item_id("album", album_id),
         media_content_type=MediaType.ALBUM,
-        can_play=False,
+        can_play=True,
         can_expand=True,
         children=children,
     )
@@ -1119,7 +1119,7 @@ async def async_browse_media_search(
         else:
             title = name
 
-        # Albums and Artists can be expanded
+        # Albums and Artists can be expanded, and played as a whole (all their tracks)
         can_expand = item_type in ("MusicAlbum", "MusicArtist")
         content_category = "album" if item_type == "MusicAlbum" else ("artist" if item_type == "MusicArtist" else "item")
 
@@ -1129,7 +1129,7 @@ async def async_browse_media_search(
                 media_class=media_class,
                 media_content_id=build_item_id(content_category, item.get("Id", "")),
                 media_content_type=media_type,
-                can_play=not can_expand or item_type == "MusicAlbum",
+                can_play=True,
                 can_expand=can_expand,
                 thumbnail=_signed_image_url(coordinator.hass, entry_id, item.get("Id", "")),
             )

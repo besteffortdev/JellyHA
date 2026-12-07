@@ -52,6 +52,69 @@ UUID_HEX_RE = re.compile(
     r"^[0-9a-fA-F]{32}$|^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
 )
 
+# Containers whose tracks are queued in full when played (album, artist, playlist).
+MUSIC_QUEUE_CATEGORIES = ("album", "artist", "playlist")
+# Upper bound on tracks sent in one PlayNow request (keeps the request URL sane).
+MUSIC_QUEUE_LIMIT = 300
+
+
+def _music_queue_category(category: str, media_type: str | None) -> str | None:
+    """Return album/artist/playlist if this play request is for a music container."""
+    if category in MUSIC_QUEUE_CATEGORIES:
+        return category
+    if media_type in MUSIC_QUEUE_CATEGORIES:
+        return media_type
+    return None
+
+
+async def _async_resolve_music_queue(
+    api: Any, user_id: str, category: str, item_id: str
+) -> list[str]:
+    """Return the track IDs of an album, artist or playlist in play order.
+
+    Albums play in disc/track order, artists album by album, and playlists in
+    their own order. Returns an empty list if nothing could be resolved.
+    """
+    params: dict[str, Any] = {
+        "UserId": user_id,
+        "IncludeItemTypes": "Audio",
+        "Recursive": "true",
+        "Limit": MUSIC_QUEUE_LIMIT,
+    }
+    if category == "artist":
+        params["ArtistIds"] = item_id
+        params["SortBy"] = "Album,ParentIndexNumber,IndexNumber,SortName"
+        params["SortOrder"] = "Ascending"
+    elif category == "album":
+        params["ParentId"] = item_id
+        params["SortBy"] = "ParentIndexNumber,IndexNumber,SortName"
+        params["SortOrder"] = "Ascending"
+    else:
+        # Playlists: no SortBy, so Jellyfin keeps the playlist's own order.
+        params["ParentId"] = item_id
+
+    try:
+        result = await api._request("GET", "/Items", params=params)
+    except Exception as err:  # noqa: BLE001 - fall back to playing the container ID
+        _LOGGER.debug("Could not resolve tracks for %s %s: %s", category, item_id, err)
+        return []
+
+    items = result.get("Items", []) if isinstance(result, dict) else []
+    return [item["Id"] for item in items if item.get("Id")]
+
+
+def _search_media_children(result: Any, query: Any) -> list[Any]:
+    """Turn a search BrowseMedia into the list SearchMedia expects.
+
+    Applies the query's media_filter_classes (e.g. only albums) when given.
+    """
+    children = list(getattr(result, "children", None) or [])
+    filter_classes = getattr(query, "media_filter_classes", None)
+    if filter_classes:
+        wanted = {str(c) for c in filter_classes}
+        children = [c for c in children if str(c.media_class) in wanted]
+    return children
+
 
 def extract_item_id(media_id: str) -> str:
     """Extract a valid Jellyfin item ID from raw IDs, URLs, or query strings."""
@@ -298,27 +361,14 @@ class JellyHAMediaPlayer(CoordinatorEntity[JellyHALibraryCoordinator], MediaPlay
         api = self.coordinator._api
         user_id = self._entry.data.get("user_id")
 
-        # If album or playlist, resolve first playable track
-        if (category in ("album", "playlist") or media_type in ("album", "playlist")) and api and user_id:
-            try:
-                tracks_result = await api._request(
-                    "GET",
-                    "/Items",
-                    params={
-                        "UserId": user_id,
-                        "ParentId": item_id,
-                        "IncludeItemTypes": "Audio",
-                        "SortBy": "IndexNumber",
-                        "SortOrder": "Ascending",
-                        "Limit": 1,
-                        "Recursive": "true",
-                    },
-                )
-                items = tracks_result.get("Items", [])
-                if items:
-                    item_id = items[0]["Id"]
-            except Exception as err:
-                _LOGGER.debug("Could not resolve tracks for %s %s: %s", category, item_id, err)
+        # If album, artist or playlist, queue all of its tracks.
+        # The first track stands in for the whole queue in the steps below.
+        queue_ids: list[str] = []
+        queue_category = _music_queue_category(category, media_type)
+        if queue_category and api and user_id:
+            queue_ids = await _async_resolve_music_queue(api, user_id, queue_category, item_id)
+            if queue_ids:
+                item_id = queue_ids[0]
 
         # If collection or boxset, resolve first playable video
         if (category in ("collection", "boxset") or media_type in ("collection", "boxset")) and api and user_id:
@@ -413,7 +463,7 @@ class JellyHAMediaPlayer(CoordinatorEntity[JellyHALibraryCoordinator], MediaPlay
                         sid,
                         s.get("DeviceName"),
                     )
-                    await api.session_play(sid, item_id)
+                    await api.session_play(sid, ",".join(queue_ids) if queue_ids else item_id)
         else:
             _LOGGER.info(
                 "Play request for '%s' (ID: %s). No active Jellyfin sessions found to remote-control.",
@@ -444,7 +494,7 @@ class JellyHAMediaPlayer(CoordinatorEntity[JellyHALibraryCoordinator], MediaPlay
             search_term,
         )
         if SearchMedia is not None and (query is not None and not isinstance(query, str)):
-            return SearchMedia(result=result)
+            return SearchMedia(result=_search_media_children(result, query))
         return result
 
 
@@ -604,7 +654,7 @@ class JellyHABasePlaybackMediaPlayer(
             search_term,
         )
         if SearchMedia is not None and (query is not None and not isinstance(query, str)):
-            return SearchMedia(result=result)
+            return SearchMedia(result=_search_media_children(result, query))
         return result
 
     # ------------------------------------------------------------------
@@ -1084,27 +1134,14 @@ class JellyHABasePlaybackMediaPlayer(
 
         user_id = getattr(self, "_user_id", None) or self._entry.data.get("user_id")
 
-        # If album or playlist, resolve first playable track
-        if (category in ("album", "playlist") or media_type in ("album", "playlist")) and api and user_id:
-            try:
-                tracks_result = await api._request(
-                    "GET",
-                    "/Items",
-                    params={
-                        "UserId": user_id,
-                        "ParentId": item_id,
-                        "IncludeItemTypes": "Audio",
-                        "SortBy": "IndexNumber",
-                        "SortOrder": "Ascending",
-                        "Limit": 1,
-                        "Recursive": "true",
-                    },
-                )
-                items = tracks_result.get("Items", [])
-                if items:
-                    item_id = items[0]["Id"]
-            except Exception as err:
-                _LOGGER.debug("Could not resolve tracks for %s %s: %s", category, item_id, err)
+        # If album, artist or playlist, queue all of its tracks.
+        # The first track stands in for the whole queue in the steps below.
+        queue_ids: list[str] = []
+        queue_category = _music_queue_category(category, media_type)
+        if queue_category and api and user_id:
+            queue_ids = await _async_resolve_music_queue(api, user_id, queue_category, item_id)
+            if queue_ids:
+                item_id = queue_ids[0]
 
         # If collection or boxset, resolve first playable video
         if (category in ("collection", "boxset") or media_type in ("collection", "boxset")) and api and user_id:
@@ -1156,7 +1193,7 @@ class JellyHABasePlaybackMediaPlayer(
         _LOGGER.info("Sending session_play(%s) to session(s): %s", item_id, target_ids)
         any_success = False
         for sid in target_ids:
-            success = await api.session_play(sid, item_id)
+            success = await api.session_play(sid, ",".join(queue_ids) if queue_ids else item_id)
             _LOGGER.info("session_play to %s result: %s", sid, success)
             if success:
                 any_success = True

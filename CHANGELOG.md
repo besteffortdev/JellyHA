@@ -5,6 +5,15 @@ All notable changes to JellyHA will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.3-music.1] - 2026-12-06
+
+### Added
+- **Music Mode for the Library Card**: `media_type: music` with `music_type: albums | artists | songs` lists your Jellyfin music (square covers, Album / Artist / Song badges, artist line). Search matches song, artist and album names. Backed by a new `jellyha/get_music_items` WebSocket command.
+- **Play Whole Albums and Artists**: albums, artists and playlists are now playable from the media browser and search results. Playing one queues all of its tracks in disc/track order (artists album by album) instead of only the first track.
+
+### Fixed
+- **`media_player.search_media` Crash**: JellyHA players returned a `BrowseMedia` object where Home Assistant expects a list, causing `TypeError: 'BrowseMedia' object is not iterable`. Search now returns the result list and honors `media_filter_classes`.
+
 ## [1.8.2] - 2026-12-06
 
 ### Fixed
