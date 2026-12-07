@@ -219,7 +219,7 @@ export class JellyHAMediaItem extends LitElement {
               />
               <div class="poster-skeleton"></div>
               
-              ${item.series_name && !isPlaying
+              ${item.series_name && !isPlaying && this._showSeriesBanner()
         ? html`
             <div class="censor-bar list-bar ${this.isNextUpHighlight ? 'highlight' : ''}">
               <span>${item.series_name}</span>
@@ -367,7 +367,7 @@ export class JellyHAMediaItem extends LitElement {
           `
         : nothing}
 
-            ${item.series_name && !isPlaying
+            ${item.series_name && !isPlaying && this._showSeriesBanner()
         ? html`
             <div class="censor-bar ${this.isNextUpHighlight ? 'highlight' : ''}">
               <span>${item.series_name}</span>
@@ -547,6 +547,11 @@ export class JellyHAMediaItem extends LitElement {
 
   private _isItemPlaying(item: MediaItem): boolean {
     return Boolean(findActiveMediaItemPlayer(item, this.hass, this.config));
+  }
+
+  /** Whether to draw the series title banner across episode posters. */
+  private _showSeriesBanner(): boolean {
+    return (this.config as any)?.show_series_banner !== false;
   }
 
   private _getRating(item: MediaItem): number | null {
@@ -965,7 +970,7 @@ export class JellyHAMediaItem extends LitElement {
 
             ${!isPlaying ? this._renderStatusBadge(item, isNew) : nothing}
 
-            ${item.series_name && !isPlaying
+            ${item.series_name && !isPlaying && this._showSeriesBanner()
               ? html`
                 <div class="censor-bar ${this.isNextUpHighlight ? 'highlight' : ''}">
                   <span>${item.series_name}</span>

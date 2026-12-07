@@ -5,6 +5,11 @@ All notable changes to JellyHA will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.8.3-music.3] - 2026-12-07
+
+### Added
+- **Hide the Series Title Banner**: new library card option `show_series_banner` (editor: **Show Series Title Banner**) turns off the series name banner drawn across the middle of episode posters, e.g. in Next Up. On by default.
+
 ## [1.8.3-music.2] - 2026-12-07
 
 ### Added

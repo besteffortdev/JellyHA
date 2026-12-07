@@ -147,6 +147,8 @@ export interface JellyHALibraryCardConfig extends LovelaceCardConfig {
     show_media_type_badge?: boolean;
     show_description_on_hover?: boolean;
     show_genres?: boolean;
+    /** Series title banner across the middle of episode posters (default true). */
+    show_series_banner?: boolean;
     show_date_added?: boolean;
     show_watched_status?: boolean;
     enable_pagination?: boolean;

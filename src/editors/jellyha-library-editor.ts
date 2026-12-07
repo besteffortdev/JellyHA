@@ -488,6 +488,14 @@ export class JellyHALibraryEditor extends LitElement {
 
     <div class="checkbox-row">
       <ha-switch
+        .checked=${this._config.show_series_banner !== false}
+        @change=${this._showSeriesBannerChanged}
+      ></ha-switch>
+      <span>${localize(lang, 'editor.show_series_banner')}</span>
+    </div>
+
+    <div class="checkbox-row">
+      <ha-switch
         .checked=${this._config.show_description_on_hover !== false}
         @change=${this._showDescriptionOnHoverChanged}
       ></ha-switch>
@@ -1192,6 +1200,11 @@ export class JellyHALibraryEditor extends LitElement {
   private _showGenresChanged(e: Event): void {
     const target = e.target as HTMLInputElement;
     this._updateConfig('show_genres', target.checked);
+  }
+
+  private _showSeriesBannerChanged(e: Event): void {
+    const target = e.target as HTMLInputElement;
+    this._updateConfig('show_series_banner', target.checked);
   }
 
   private _showDateAddedChanged(e: Event): void {

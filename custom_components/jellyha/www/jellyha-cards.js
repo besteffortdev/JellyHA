@@ -4494,6 +4494,7 @@ const ii = Me`
     "editor.show_runtime": "Show Runtime",
     "editor.show_rating": "Show Rating",
     "editor.show_genres": "Show Genre",
+    "editor.show_series_banner": "Show Series Title Banner",
     "editor.show_client": "Show Jellyfin Client",
     "editor.show_device_name": "Show Device Name",
     "editor.show_user": "Show User",
@@ -8416,6 +8417,14 @@ let Xe = class extends Q {
 
     <div class="checkbox-row">
       <ha-switch
+        .checked=${this._config.show_series_banner !== !1}
+        @change=${this._showSeriesBannerChanged}
+      ></ha-switch>
+      <span>${c(a, "editor.show_series_banner")}</span>
+    </div>
+
+    <div class="checkbox-row">
+      <ha-switch
         .checked=${this._config.show_description_on_hover !== !1}
         @change=${this._showDescriptionOnHoverChanged}
       ></ha-switch>
@@ -8943,6 +8952,10 @@ let Xe = class extends Q {
     const t = e.target;
     this._updateConfig("show_genres", t.checked);
   }
+  _showSeriesBannerChanged(e) {
+    const t = e.target;
+    this._updateConfig("show_series_banner", t.checked);
+  }
   _showDateAddedChanged(e) {
     const t = e.target;
     this._updateConfig("show_date_added", t.checked);
@@ -9258,7 +9271,7 @@ let W = class extends Q {
               />
               <div class="poster-skeleton"></div>
               
-              ${e.series_name && !s ? d`
+              ${e.series_name && !s && this._showSeriesBanner() ? d`
             <div class="censor-bar list-bar ${this.isNextUpHighlight ? "highlight" : ""}">
               <span>${e.series_name}</span>
             </div>
@@ -9356,7 +9369,7 @@ let W = class extends Q {
             </span>
           ` : h}
 
-            ${e.series_name && !s ? d`
+            ${e.series_name && !s && this._showSeriesBanner() ? d`
             <div class="censor-bar ${this.isNextUpHighlight ? "highlight" : ""}">
               <span>${e.series_name}</span>
             </div>
@@ -9502,6 +9515,10 @@ let W = class extends Q {
   /* --- Helpers --- */
   _isItemPlaying(e) {
     return !!Ht(e, this.hass, this.config);
+  }
+  /** Whether to draw the series title banner across episode posters. */
+  _showSeriesBanner() {
+    return this.config?.show_series_banner !== !1;
   }
   _getRating(e) {
     if (this.config.rating_source === "imdb" && e.rating_imdb) {
@@ -9737,7 +9754,7 @@ let W = class extends Q {
 
             ${s ? h : this._renderStatusBadge(e, t)}
 
-            ${e.series_name && !s ? d`
+            ${e.series_name && !s && this._showSeriesBanner() ? d`
                 <div class="censor-bar ${this.isNextUpHighlight ? "highlight" : ""}">
                   <span>${e.series_name}</span>
                 </div>
@@ -9800,7 +9817,7 @@ var ia = Object.defineProperty, aa = Object.getOwnPropertyDescriptor, z = (e, t,
     (r = e[a]) && (s = (o ? r(t, i, s) : r(s)) || s);
   return o && s && ia(t, i, s), s;
 };
-const oa = "1.8.3-music.2";
+const oa = "1.8.3-music.3";
 console.info(
   `%c JELLYHA-LIBRARY-CARD %c v${oa} `,
   "color: white; background: #00a4dc; font-weight: bold;",

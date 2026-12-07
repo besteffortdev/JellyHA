@@ -61,6 +61,7 @@ max_pages: 5
 | `show_runtime` | boolean | `true` | Display runtime duration |
 | `show_date_added` | boolean | `false` | Display date added in List view |
 | `show_genres` | boolean | `true` | Display genre tags |
+| `show_series_banner` | boolean | `true` | Display the series title banner across the middle of episode posters (e.g. Next Up) |
 | `show_description_on_hover` | boolean | `true` | Display plot summary overview on hover or tap |
 | `show_media_type_badge` | boolean | `true` | Display Movie / Series badge |
 | `show_watched_status` | boolean | `true` | Display watched checkmarks on movies and unplayed episode counts on series |

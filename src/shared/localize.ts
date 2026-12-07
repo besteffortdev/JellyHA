@@ -28,6 +28,7 @@ const translations: Record<string, Record<string, string>> = {
         'editor.show_runtime': 'Show Runtime',
         'editor.show_rating': 'Show Rating',
         'editor.show_genres': 'Show Genre',
+        'editor.show_series_banner': 'Show Series Title Banner',
         'editor.show_client': 'Show Jellyfin Client',
         'editor.show_device_name': 'Show Device Name',
         'editor.show_user': 'Show User',
